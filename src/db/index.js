@@ -5,14 +5,14 @@
 
 import pg from 'pg';
 
-export async function createDb({ url, pglite = false } = {}) {
+export async function createDb({ url, pglite = false, max = 10 } = {}) {
   if (pglite) return createPglite();
   if (!url) throw new Error('DATABASE_URL is required (or set DB_DRIVER=pglite)');
-  return createPool(url);
+  return createPool(url, max);
 }
 
-function createPool(url) {
-  const pool = new pg.Pool({ connectionString: url, max: 10, idleTimeoutMillis: 30_000 });
+function createPool(url, max) {
+  const pool = new pg.Pool({ connectionString: url, max, idleTimeoutMillis: 30_000 });
   return {
     driver: 'pg',
     query: (sql, params = []) => pool.query(sql, params),

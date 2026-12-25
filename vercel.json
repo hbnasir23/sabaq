@@ -1,0 +1,21 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --omit=dev && npm --prefix web ci",
+  "buildCommand": "npm --prefix web run build && rm -rf public && mkdir -p public && cp -r web/dist public/admin",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{src/db/migrations/**,evals/results/latest.json}",
+      "maxDuration": 60
+    }
+  },
+  "redirects": [
+    { "source": "/", "destination": "/admin/", "permanent": false },
+    { "source": "/admin", "destination": "/admin/", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/(api|dev|webhook|healthz|readyz|metrics)(.*)", "destination": "/api/index" },
+    { "source": "/admin/(.*)", "destination": "/admin/index.html" }
+  ]
+}

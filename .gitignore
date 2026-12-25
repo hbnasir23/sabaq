@@ -8,3 +8,8 @@ web/dist/
 evals/results/*.json
 !evals/results/latest.json
 coverage/
+public/
+.vercel/
+
+.vercel
+.env*

@@ -19,6 +19,7 @@
     "web:build": "npm --prefix web run build"
   },
   "dependencies": {
+    "@vercel/functions": "^4.0.8",
     "express": "^5.3.0",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
