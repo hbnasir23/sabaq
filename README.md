@@ -4,6 +4,8 @@ A WhatsApp micro-lesson bot. Learners get a short English lesson, answer a quiz 
 
 **Stack:** Node.js 22 · Express 5 · PostgreSQL 16 · WhatsApp Cloud API · Gemini (grading, feedback, speech-to-text) · React 19 + Vite · Vitest + supertest · Pino · Prometheus · Docker · GitHub Actions
 
+**Live demo:** [sabaq-flame.vercel.app](https://sabaq-flame.vercel.app) (Vercel + Neon Postgres, WhatsApp in simulator mode). The register is behind an admin key; ask me for one.
+
 ![Overview](docs/overview.png)
 
 ## What it does
