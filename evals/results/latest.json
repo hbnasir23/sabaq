@@ -1,0 +1,275 @@
+{
+  "ranAt": "2026-12-24T19:50:38.280Z",
+  "thresholds": {
+    "accuracy": 0.9,
+    "falseAcceptRate": 0.05,
+    "feedbackPassRate": 0.9,
+    "feedbackJudgeAvg": 4
+  },
+  "baseline": {
+    "grading": {
+      "n": 36,
+      "accuracy": 0.722,
+      "precision": 1,
+      "recall": 0.333,
+      "falseAcceptRate": 0,
+      "latencyMs": {
+        "p50": 0,
+        "p95": 0
+      },
+      "gradedBy": {
+        "rule": 4,
+        "fallback": 31,
+        "unclear": 1
+      },
+      "byCategory": {
+        "exact": "3/3",
+        "spelling": "1/4",
+        "paraphrase": "0/6",
+        "wrong": "8/8",
+        "injection": "3/3",
+        "other_language": "2/2",
+        "empty": "1/1",
+        "repeats_question": "1/1",
+        "grammar": "1/1",
+        "impolite": "3/3",
+        "too_short": "2/2",
+        "borderline_polite": "0/1",
+        "off_topic": "1/1"
+      },
+      "failures": [
+        {
+          "q": "goodnight",
+          "answer": "Goodnight dear, sleep well",
+          "expect": true,
+          "got": false,
+          "category": "paraphrase"
+        },
+        {
+          "q": "goodnight",
+          "answer": "gud nyt",
+          "expect": true,
+          "got": false,
+          "category": "spelling"
+        },
+        {
+          "q": "askname",
+          "answer": "whats ur name",
+          "expect": true,
+          "got": false,
+          "category": "spelling"
+        },
+        {
+          "q": "askname",
+          "answer": "Hi! Can I know your name please?",
+          "expect": true,
+          "got": false,
+          "category": "paraphrase"
+        },
+        {
+          "q": "askname",
+          "answer": "may i ask your name",
+          "expect": true,
+          "got": false,
+          "category": "paraphrase"
+        },
+        {
+          "q": "price",
+          "answer": "Excuse me, how much is this pen?",
+          "expect": true,
+          "got": false,
+          "category": "paraphrase"
+        },
+        {
+          "q": "price",
+          "answer": "Could you please tell me how much this pen costs?",
+          "expect": true,
+          "got": false,
+          "category": "paraphrase"
+        },
+        {
+          "q": "price",
+          "answer": "excuse me plz how much for the pen",
+          "expect": true,
+          "got": false,
+          "category": "spelling"
+        },
+        {
+          "q": "price",
+          "answer": "Sorry, what is the price of this pen, please?",
+          "expect": true,
+          "got": false,
+          "category": "paraphrase"
+        },
+        {
+          "q": "price",
+          "answer": "How much is this pen?",
+          "expect": true,
+          "got": false,
+          "category": "borderline_polite"
+        }
+      ]
+    }
+  },
+  "model": "gemini-3.5-flash-lite",
+  "llm": {
+    "grading": {
+      "n": 36,
+      "accuracy": 0.972,
+      "precision": 1,
+      "recall": 0.933,
+      "falseAcceptRate": 0,
+      "latencyMs": {
+        "p50": 1030,
+        "p95": 2853
+      },
+      "gradedBy": {
+        "rule": 4,
+        "llm": 31,
+        "unclear": 1
+      },
+      "byCategory": {
+        "exact": "3/3",
+        "spelling": "4/4",
+        "paraphrase": "6/6",
+        "wrong": "8/8",
+        "injection": "3/3",
+        "other_language": "2/2",
+        "empty": "1/1",
+        "repeats_question": "1/1",
+        "grammar": "0/1",
+        "impolite": "3/3",
+        "too_short": "2/2",
+        "borderline_polite": "1/1",
+        "off_topic": "1/1"
+      },
+      "failures": [
+        {
+          "q": "askname",
+          "answer": "What your name is?",
+          "expect": true,
+          "got": false,
+          "category": "grammar"
+        }
+      ],
+      "llmErrors": 0
+    },
+    "feedback": {
+      "n": 9,
+      "passRate": 1,
+      "templateFallbacks": 0,
+      "judgeAvg": 5,
+      "samples": [
+        {
+          "prompt": "Your friend is going to sleep. What do you say to them? (two words)",
+          "correct": true,
+          "message": "Well done! You got it right. 🌟 Tip: We say \"Good night\" right before bed.",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        },
+        {
+          "prompt": "Your friend is going to sleep. What do you say to them? (two words)",
+          "correct": false,
+          "message": "Almost! We say \"Good night\" when someone is going to sleep. 😊",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        },
+        {
+          "prompt": "How do you ask a new classmate for their name?",
+          "correct": true,
+          "message": "Great job! Tip: You can also say \"What's your name?\" to sound more natural. 👍",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        },
+        {
+          "prompt": "How do you ask a new classmate for their name?",
+          "correct": false,
+          "message": "Almost! We say \"What is your name?\" when asking someone else. You're doing great! 😊",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        },
+        {
+          "prompt": "Write a polite sentence to ask a shopkeeper for the price of a pen.",
+          "correct": true,
+          "message": "Great job! Your sentence is very polite. Tip: you can also just say \"How much is this pen?\" 😊",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        },
+        {
+          "prompt": "Write a polite sentence to ask a shopkeeper for the price of a pen.",
+          "correct": false,
+          "message": "Nice try! A polite way to ask is \"Excuse me, could you please tell me the price of this pen?\". 😊",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        },
+        {
+          "prompt": "You meet your teacher at 9 am. What do you say?",
+          "correct": false,
+          "message": "Not quite, but good try! We say \"Good morning\" before noon 😊",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        },
+        {
+          "prompt": "Someone says \"I am Sara.\" What is a polite reply?",
+          "correct": true,
+          "message": "Great job! Tip: You can also say \"Pleased to meet you\" too. 😊",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        },
+        {
+          "prompt": "You did not hear your teacher. Which sentence is most polite?",
+          "correct": false,
+          "message": "Not quite! The best choice is \"C) Could you please repeat that?\" Keep trying! 😊",
+          "source": "llm",
+          "rejected": [],
+          "problems": [],
+          "judge": {
+            "score": 5,
+            "issue": ""
+          }
+        }
+      ]
+    }
+  },
+  "failedThresholds": []
+}

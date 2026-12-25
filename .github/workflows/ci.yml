@@ -1,0 +1,27 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: sabaq, POSTGRES_PASSWORD: sabaq, POSTGRES_DB: sabaq }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U sabaq" --health-interval 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Unit + integration tests (PGlite)
+        run: npm test
+      - name: Migrations + seed on real Postgres 16
+        run: npm run seed
+        env: { DATABASE_URL: "postgres://sabaq:sabaq@localhost:5432/sabaq" }
+      - name: Evals (rules baseline always; LLM evals when the secret is set)
+        run: npm run eval -- ${{ secrets.GEMINI_API_KEY == '' && '--rules-only' || '' }}
+        env: { GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}" }
+      - name: Build admin UI
+        run: npm ci --prefix web && npm run web:build

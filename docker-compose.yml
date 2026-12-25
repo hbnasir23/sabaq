@@ -1,0 +1,27 @@
+# Local stack: Postgres 16 + the app. `docker compose up --build`, then open http://localhost:3000/admin
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sabaq
+      POSTGRES_PASSWORD: sabaq
+      POSTGRES_DB: sabaq
+    ports: ["5433:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sabaq"]
+      interval: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db: { condition: service_healthy }
+    env_file: [.env]
+    environment:
+      DATABASE_URL: postgres://sabaq:sabaq@db:5432/sabaq
+      NODE_ENV: development
+    ports: ["3000:3000"]
+
+volumes:
+  pgdata:

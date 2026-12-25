@@ -1,0 +1,20 @@
+# Render blueprint: free Docker web service. Postgres comes from DATABASE_URL (e.g. Neon free tier).
+services:
+  - type: web
+    name: sabaq
+    runtime: docker
+    plan: free
+    healthCheckPath: /readyz
+    envVars:
+      - key: DB_DRIVER
+        value: pg
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: DEMO_SIMULATOR
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
