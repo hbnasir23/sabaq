@@ -4,6 +4,7 @@ services:
     name: sabaq
     runtime: docker
     plan: free
+    region: singapore
     healthCheckPath: /readyz
     envVars:
       - key: DB_DRIVER
