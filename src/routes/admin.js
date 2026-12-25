@@ -1,21 +1,25 @@
 import { Router } from 'express';
-import { timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { z } from 'zod';
 import { maskWaId } from '../lib/logger.js';
 
-// Read-only REST API for the admin dashboard. Bearer-token auth; learner phone numbers are masked.
-export function adminRouter({ db, config, evalResultsPath }) {
+// REST API for the register. Admin token or approved-teacher session; learner phone numbers are masked.
+export function adminRouter({ db, auth, evalResultsPath }) {
   const r = Router();
 
-  r.use((req, res, next) => {
-    const header = req.get('authorization') ?? '';
-    const token = header.startsWith('Bearer ') ? header.slice(7) : '';
-    const a = Buffer.from(token);
-    const b = Buffer.from(config.adminToken);
-    if (a.length !== b.length || !timingSafeEqual(a, b)) return res.status(401).json({ error: 'unauthorized' });
+  // Admin token or an approved teacher's session. Teachers see the class; only admins manage teachers.
+  r.use(async (req, res, next) => {
+    try {
+      req.user = await auth.identify(req);
+    } catch (err) {
+      return next(err);
+    }
+    if (!req.user) return res.status(401).json({ error: 'unauthorized' });
     next();
   });
+  const adminOnly = (req, res, next) => (req.user.role === 'admin' ? next() : res.status(403).json({ error: 'admins only' }));
+
+  r.get('/me', (req, res) => res.json({ role: req.user.role, name: req.user.name }));
 
   r.get('/stats', async (_req, res) => {
     const { rows } = await db.query(`
@@ -26,6 +30,8 @@ export function adminRouter({ db, config, evalResultsPath }) {
         (SELECT COUNT(*)::int FROM attempts) AS attempts,
         (SELECT COALESCE(ROUND(100.0 * AVG(CASE WHEN correct THEN 1 ELSE 0 END)), 0)::int FROM attempts) AS accuracy_pct,
         (SELECT COUNT(*)::int FROM attempts WHERE source = 'voice') AS voice_answers,
+        (SELECT COUNT(*)::int FROM help_requests) AS help_requests,
+        (SELECT COUNT(*)::int FROM teachers WHERE status = 'pending') AS pending_teachers,
         (SELECT COUNT(*)::int FROM outbound_messages WHERE status = 'failed' AND created_at > now() - interval '24 hours') AS failed_sends_24h`);
     const graded = await db.query('SELECT graded_by, COUNT(*)::int AS n FROM attempts GROUP BY graded_by ORDER BY n DESC');
     res.json({ ...rows[0], graded_by: Object.fromEntries(graded.rows.map((g) => [g.graded_by, g.n])) });
@@ -82,6 +88,37 @@ export function adminRouter({ db, config, evalResultsPath }) {
       FROM questions q JOIN lessons l ON l.id = q.lesson_id LEFT JOIN attempts a ON a.question_id = q.id
       GROUP BY q.id, l.position ORDER BY (COUNT(a.id) FILTER (WHERE a.correct))::float / NULLIF(COUNT(a.id), 0) ASC NULLS LAST, l.position, q.position`);
     res.json({ items: rows });
+  });
+
+  // What learners asked mid-exercise: shows where lessons leave them confused.
+  r.get('/help', async (_req, res) => {
+    const { rows } = await db.query(
+      `SELECT h.id, h.text, h.kind, h.created_at, l.name AS learner, lp.position AS lesson, q.position
+       FROM help_requests h JOIN learners l ON l.id = h.learner_id
+       LEFT JOIN questions q ON q.id = h.question_id LEFT JOIN lessons lp ON lp.id = q.lesson_id
+       ORDER BY h.created_at DESC LIMIT 30`,
+    );
+    res.json({ items: rows });
+  });
+
+  r.get('/teachers', adminOnly, async (_req, res) => {
+    const { rows } = await db.query(
+      `SELECT id, name, email, status, created_at, decided_at FROM teachers
+       ORDER BY (status = 'pending') DESC, created_at DESC LIMIT 200`,
+    );
+    res.json({ items: rows });
+  });
+
+  r.post('/teachers/:id/:decision', adminOnly, async (req, res) => {
+    const id = z.coerce.number().int().positive().safeParse(req.params.id);
+    const status = { approve: 'approved', reject: 'rejected' }[req.params.decision];
+    if (!id.success || !status) return res.status(400).json({ error: 'invalid request' });
+    const { rows } = await db.query(
+      'UPDATE teachers SET status = $1, decided_at = now() WHERE id = $2 RETURNING id, name, email, status',
+      [status, id.data],
+    );
+    if (!rows.length) return res.status(404).json({ error: 'not found' });
+    res.json(rows[0]);
   });
 
   r.get('/evals/latest', async (_req, res) => {

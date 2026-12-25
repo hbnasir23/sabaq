@@ -4,7 +4,7 @@ A WhatsApp micro-lesson bot. Learners get a short English lesson, answer a quiz 
 
 **Stack:** Node.js 22 · Express 5 · PostgreSQL 16 · WhatsApp Cloud API · Gemini (grading, feedback, speech-to-text) · React 19 + Vite · Vitest + supertest · Pino · Prometheus · Docker · GitHub Actions
 
-**Live demo:** [sabaq-flame.vercel.app](https://sabaq-flame.vercel.app) (Vercel + Neon Postgres, WhatsApp in simulator mode). The register is behind an admin key; ask me for one.
+**Live demo:** [sabaq-flame.vercel.app](https://sabaq-flame.vercel.app) (Vercel + Neon Postgres, connected to the WhatsApp Cloud API). Teachers can **request access** on the register's cover; an admin approves them before they can sign in.
 
 ![Overview](docs/overview.png)
 
@@ -20,9 +20,11 @@ A WhatsApp micro-lesson bot. Learners get a short English lesson, answer a quiz 
   2. Free text: normalized match against the model answer and accepted variants.
   3. LLM judge with structured JSON output validated by zod. The learner's text is fenced as data (prompt-injection cases are in the eval set).
   4. If the LLM is down: a strict, order-aware fallback that would rather reject a right answer than accept a wrong one.
+- **Questions mid-exercise:** learners don't only answer; they ask "explain past tense", "I'm stuck", "samajh nahi aya" or a maths question. Cheap regexes flag messages that *might* be questions (so normal answers never pay for an extra LLM call), then the LLM decides: an answer after all (many answers are questions, like "How are you?"), an English question (a short explanation that code checks so it doesn't give away the exercise), or another subject (politely steered back). Either way the exercise is repeated, nothing is marked, and the question is logged so teachers see where lessons confuse people.
 - **Feedback:** the LLM writes one short, kind message; code checks enforce length, no harsh words, and that the correct answer is included when the learner was wrong. Failing messages fall back to a template.
 - **Outbound client:** retries 429/5xx/network errors with exponential backoff and jitter (honouring `Retry-After` / Gemini `retryDelay`), never retries a 400, and logs every send to `outbound_messages`.
 - **Admin dashboard (React), designed as an open class register:** two facing pages with index tabs; class stats with tally marks, a roll where names on the left page line up with ✓/✗ marks per question on the right, a clipped-on answer sheet per learner, most-missed exercises, the eval results as a taped-in report card, and a practice chat. Red-pen ticks, crosses and circles are hand-drawn SVG.
+- **Teacher accounts:** sign up on the cover, wait for an admin to approve in the "Teachers" tab, then sign in. Passwords are hashed with scrypt; sessions are HMAC-signed tokens, and every request re-checks the teacher's status, so removing someone locks them out at once. The `ADMIN_TOKEN` still works as the admin's key.
 - **Ops:** structured JSON logs with request ids and redacted phone numbers/tokens, `/healthz`, `/readyz` (DB ping), Prometheus `/metrics` (HTTP latency, inbound/outbound counts, grading method, LLM latency by outcome), graceful shutdown that drains the queue.
 
 ## Evals

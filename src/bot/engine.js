@@ -1,5 +1,6 @@
 import { normalize, letterList } from './grader.js';
 import { maskWaId } from '../lib/logger.js';
+import { OFF_TOPIC, NOTED, BACK } from './doubt.js';
 
 // Conversation engine. For each inbound WhatsApp message:
 //   1. (voice) download + transcribe OUTSIDE the transaction (slow network work, no locks held)
@@ -7,7 +8,7 @@ import { maskWaId } from '../lib/logger.js';
 //   3. AFTER commit: send replies. If the transaction rolls back, nothing was sent and nothing was
 //      recorded, so a WhatsApp retry of the same message is processed cleanly.
 
-export function createEngine({ db, wa, grade, feedback, llm, logger, metrics, courseSlug }) {
+export function createEngine({ db, wa, grade, feedback, doubt, llm, logger, metrics, courseSlug }) {
   async function handle(msg) {
     const log = logger.child({ msgId: msg.id, learner: maskWaId(msg.from) });
 
@@ -104,7 +105,14 @@ export function createEngine({ db, wa, grade, feedback, llm, logger, metrics, co
       return moveTo(t, learner, learner.current_lesson, 1, []);
     }
 
-    const g = await grade(q, input.text);
+    // Multiple choice: a valid letter/option is always an answer, so grade first.
+    // Free text: check for a question first, so "explain past tense" isn't marked wrong.
+    let g = q.kind === 'mcq' ? await grade(q, input.text) : null;
+    if (!g || g.unclear) {
+      const d = doubt ? await doubt(q, input.text) : null;
+      if (d) return answerDoubt(t, learner, q, input, d);
+    }
+    g ??= await grade(q, input.text);
     if (g.unclear) return [g.hint, formatQuestion(q)];
 
     await t.query(
@@ -129,6 +137,15 @@ export function createEngine({ db, wa, grade, feedback, llm, logger, metrics, co
     learner.state = 'done';
     out.push(await summary(t, learner), 'Well done for finishing! Send RESTART to practise again.');
     return out;
+  }
+
+  async function answerDoubt(t, learner, q, input, d) {
+    await t.query('INSERT INTO help_requests (learner_id, question_id, text, kind) VALUES ($1, $2, $3, $4)', [
+      learner.id, q.id, input.text.slice(0, 500), d.kind,
+    ]);
+    metrics?.help?.inc({ kind: d.kind });
+    if (d.kind === 'english' && d.reply) return [`💡 ${d.reply}`, `${BACK}\n${formatQuestion(q)}`];
+    return [`${d.kind === 'other' ? OFF_TOPIC : NOTED}\n${formatQuestion(q)}`];
   }
 
   async function start(t, learner, restarted) {
@@ -159,7 +176,7 @@ export function createEngine({ db, wa, grade, feedback, llm, logger, metrics, co
   return { handle };
 }
 
-export const HELP = 'Sabaq help:\n• Answer the question by text or voice note\n• SCORE: see your progress\n• RESTART: start the course again';
+export const HELP = 'Sabaq help:\n• Answer the question by text or voice note\n• Stuck? Ask me about English any time, e.g. "explain past tense"\n• SCORE: see your progress\n• RESTART: start the course again';
 
 export function formatQuestion(q) {
   if (q.kind === 'mcq') return `❓ ${q.prompt}\n${q.options.join('\n')}\nReply with ${letterList(q.options)}.`;

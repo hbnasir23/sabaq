@@ -287,6 +287,40 @@ table { border-collapse: collapse; width: 100%; }
 .open:disabled { opacity: 0.45; cursor: not-allowed; }
 .open:not(:disabled):hover { background: #000; }
 
+/* sign in / request access, written into the cover's name plate */
+.plate-tabs { display: flex; gap: 18px; margin: -4px 0 6px; border-bottom: 1px solid #b9ab88; }
+.plate-tabs button { background: none; border: 0; padding: 6px 0 7px; margin-bottom: -1px; font-family: var(--book); font-size: 14px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-2); border-bottom: 2px solid transparent; }
+.plate-tabs button.on { color: var(--ink); border-bottom-color: var(--red); font-weight: 600; }
+.plate-tabs button:hover { color: var(--ink); }
+.plate-row input:not([type='password']) { letter-spacing: 0.01em; font-family: var(--hand); font-size: 24px; padding: 0; }
+.plate-note { font-size: 21px; line-height: 1.2; color: var(--blue); margin: 12px 0 0; padding: 8px 10px; background: rgba(31, 79, 184, 0.06); border-left: 3px solid var(--blue); }
+.plate-foot { margin: 12px 0 0; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 2px; }
+.plate-foot .textbtn { font-size: 19px; align-self: flex-start; }
+.sticky-who { font-size: 15px; opacity: 0.75; }
+
+/* questions learners asked */
+.asked { list-style: none; margin: 0; padding: 0; }
+.asked li { padding: 8px 0; border-bottom: 1px dashed #d9cfb5; }
+.asked .hand { font-size: 23px; line-height: 1.1; display: block; }
+.asked small { font-size: 13px; color: var(--ink-2); font-style: italic; }
+
+/* staff room */
+.staff { list-style: none; margin: 0; padding: 0; }
+.staff li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #d9cfb5; }
+.staff li > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.staff b { font-size: 18px; }
+.staff small { font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.staff-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.staff-actions .hand { font-size: 21px; }
+.stamp { border: 2px solid; background: transparent; padding: 4px 10px; font-family: var(--book); font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; transform: rotate(-2deg); border-radius: 3px; }
+.stamp.ok { color: var(--blue); }
+.stamp.no { color: var(--red); transform: rotate(2deg); }
+.stamp:hover:not(:disabled) { background: rgba(0, 0, 0, 0.04); }
+.stamp:disabled { opacity: 0.4; }
+@media (max-width: 960px) {
+  .staff li { flex-direction: column; align-items: flex-start; }
+}
+
 /* ---- small screens: one page at a time, tabs along the top ---- */
 @media (max-width: 960px) {
   .desk { padding: 76px 10px 30px; }

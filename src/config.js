@@ -22,6 +22,8 @@ const schema = z.object({
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(12_000),
 
   ADMIN_TOKEN: z.string().default('dev-admin-token'),
+  // Signs teacher sessions. Optional: derived from ADMIN_TOKEN when unset.
+  SESSION_SECRET: z.string().optional(),
   // Live demo: keep the /dev/simulate chat on in production (simulator mode only, admin token required).
   DEMO_SIMULATOR: z.enum(['true', 'false']).default('false'),
   COURSE_SLUG: z.string().default('english-basics'),
@@ -53,6 +55,7 @@ export function loadConfig(env = process.env) {
     },
     llm: { apiKey: c.GEMINI_API_KEY, model: c.GEMINI_MODEL, timeoutMs: c.LLM_TIMEOUT_MS },
     adminToken: c.ADMIN_TOKEN,
+    sessionSecret: c.SESSION_SECRET,
     demoSimulator: c.DEMO_SIMULATOR === 'true',
     courseSlug: c.COURSE_SLUG,
   };

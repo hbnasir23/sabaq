@@ -39,5 +39,12 @@ export function createMetrics() {
     registers: [registry],
   });
 
-  return { registry, httpDuration, inbound, outbound, grading, llm };
+  const help = new client.Counter({
+    name: 'sabaq_help_requests_total',
+    help: 'Questions learners asked mid-exercise, by kind (english | other | unknown)',
+    labelNames: ['kind'],
+    registers: [registry],
+  });
+
+  return { registry, httpDuration, inbound, outbound, grading, llm, help };
 }

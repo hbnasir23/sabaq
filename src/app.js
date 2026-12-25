@@ -1,5 +1,5 @@
 import express from 'express';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
@@ -13,6 +13,9 @@ import { createFeedback } from './ai/feedback.js';
 import { createEngine } from './bot/engine.js';
 import { webhookRouter } from './routes/webhook.js';
 import { adminRouter } from './routes/admin.js';
+import { authRouter } from './routes/auth.js';
+import { createAuth } from './auth.js';
+import { createDoubt } from './bot/doubt.js';
 import { buildTextPayload, parseWebhook } from './whatsapp/parse.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -25,7 +28,9 @@ export function createApp({ config, db, logger, llm: llmOverride, fetchImpl, sle
   const wa = createWhatsAppClient({ config: config.whatsapp, db, logger, metrics, fetchImpl, sleep });
   const grade = createGrader({ llm, logger, metrics });
   const feedback = createFeedback({ llm, logger });
-  const engine = createEngine({ db, wa, grade, feedback, llm, logger, metrics, courseSlug: config.courseSlug });
+  const doubt = createDoubt({ llm, logger });
+  const engine = createEngine({ db, wa, grade, feedback, doubt, llm, logger, metrics, courseSlug: config.courseSlug });
+  const auth = createAuth({ db, config });
   const queue = createQueue({ handle: engine.handle, logger });
 
   const app = express();
@@ -71,21 +76,29 @@ export function createApp({ config, db, logger, llm: llmOverride, fetchImpl, sle
   });
 
   app.use(webhookRouter({ config, queue, logger, metrics }));
-  app.use('/api', adminRouter({ db, config, evalResultsPath: path.join(root, 'evals', 'results', 'latest.json') }));
+  app.use('/api/auth', authRouter({ db, auth }));
+  app.use('/api', adminRouter({ db, auth, evalResultsPath: path.join(root, 'evals', 'results', 'latest.json') }));
 
   // Simulator: chat with the bot without a WhatsApp account. Runs the exact same pipeline
-  // (parse -> queue -> engine -> outbox). Disabled when real WhatsApp credentials are set.
-  // In production it only runs as an opt-in live demo, behind the admin token.
+  // (parse -> queue -> engine -> outbox). In development it is off once real WhatsApp
+  // credentials are set. In production it only runs as an opt-in live demo, behind the
+  // admin token; there it gets its own simulated sender, so it works next to real WhatsApp.
   const liveDemo = config.env === 'production' && config.demoSimulator;
-  if (wa.simulate && (config.env !== 'production' || liveDemo)) {
+  if (liveDemo || (wa.simulate && config.env !== 'production')) {
+    let simQueue = queue;
+    if (!wa.simulate) {
+      const simWa = createWhatsAppClient({ config: { ...config.whatsapp, accessToken: undefined, simulate: true }, db, logger, metrics, fetchImpl, sleep });
+      const simEngine = createEngine({ db, wa: simWa, grade, feedback, doubt, llm, logger, metrics, courseSlug: config.courseSlug });
+      simQueue = createQueue({ handle: simEngine.handle, logger });
+    }
     app.post('/dev/simulate', async (req, res) => {
-      if (liveDemo && !bearerMatches(req, config.adminToken)) return res.status(401).json({ error: 'unauthorized' });
+      if (liveDemo && !(await auth.identify(req))) return res.status(401).json({ error: 'unauthorized' });
       const from = String(req.body?.from ?? '923000000000').replace(/\D/g, '').slice(0, 15);
       const text = String(req.body?.text ?? '').slice(0, 1000);
       if (!from || !text) return res.status(400).json({ error: 'from and text are required' });
       const before = await db.query('SELECT COALESCE(MAX(id), 0)::int AS id FROM outbound_messages');
-      for (const m of parseWebhook(buildTextPayload({ from, text, name: req.body?.name }))) queue.push(m);
-      await queue.idle();
+      for (const m of parseWebhook(buildTextPayload({ from, text, name: req.body?.name }))) simQueue.push(m);
+      await simQueue.idle();
       const { rows } = await db.query(
         'SELECT body FROM outbound_messages WHERE id > $1 AND to_wa_id = $2 ORDER BY id',
         [before.rows[0].id, from],
@@ -109,11 +122,4 @@ export function createApp({ config, db, logger, llm: llmOverride, fetchImpl, sle
   });
 
   return { app, queue, metrics, llm };
-}
-
-function bearerMatches(req, token) {
-  const header = req.get('authorization') ?? '';
-  const a = Buffer.from(header.startsWith('Bearer ') ? header.slice(7) : '');
-  const b = Buffer.from(token);
-  return a.length === b.length && timingSafeEqual(a, b);
 }

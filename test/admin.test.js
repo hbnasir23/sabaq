@@ -57,4 +57,18 @@ describe('admin API', () => {
     expect(ok.status).toBe(200);
     expect(ok.body.replies.length).toBeGreaterThan(0);
   });
+
+  it('keeps the live demo chat simulated when real WhatsApp credentials are set', async () => {
+    const calls = [];
+    const fetchImpl = async (url) => { calls.push(String(url)); return new Response('{}', { status: 200 }); };
+    const live = await makeApp({
+      env: { NODE_ENV: 'production', DEMO_SIMULATOR: 'true', WA_ACCESS_TOKEN: 'real', WA_PHONE_NUMBER_ID: '1' },
+      fetchImpl,
+    });
+    expect((await request(live.app).get('/readyz')).body.whatsapp).toBe('cloud-api');
+    const ok = await request(live.app).post('/dev/simulate').set(auth).send({ from: '923001', text: 'hi' });
+    expect(ok.status).toBe(200);
+    expect(ok.body.replies.length).toBeGreaterThan(0);
+    expect(calls.filter((u) => u.includes('graph.facebook.com'))).toEqual([]);
+  });
 });
