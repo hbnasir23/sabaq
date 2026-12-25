@@ -19,6 +19,12 @@ export function webhookRouter({ config, queue, logger, metrics }) {
       logger.warn('webhook rejected: bad signature');
       return res.sendStatus(401);
     }
+    // Delivery reports: a send can be accepted by the API and still fail later
+    // (e.g. account restrictions). Log failures so they show up in the logs.
+    for (const s of deliveryFailures(req.body)) {
+      logger.warn({ status: 'failed', code: s.code, title: s.title, details: s.details }, 'whatsapp delivery failed');
+      metrics?.outbound.inc({ status: 'failed' });
+    }
     const messages = parseWebhook(req.body);
     for (const m of messages) {
       if (!queue.push(m)) metrics?.inbound.inc({ type: m.type, outcome: 'ignored' });
@@ -29,4 +35,18 @@ export function webhookRouter({ config, queue, logger, metrics }) {
   });
 
   return r;
+}
+
+function deliveryFailures(body) {
+  const out = [];
+  for (const e of body?.entry ?? []) {
+    for (const c of e?.changes ?? []) {
+      for (const s of c?.value?.statuses ?? []) {
+        if (s?.status !== 'failed') continue;
+        const err = s.errors?.[0] ?? {};
+        out.push({ code: err.code, title: err.title, details: err.error_data?.details });
+      }
+    }
+  }
+  return out;
 }
