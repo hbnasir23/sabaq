@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "npm ci --omit=dev && npm --prefix web ci",
-  "buildCommand": "npm --prefix web run build && rm -rf public && mkdir -p public && cp -r web/dist public/admin",
+  "buildCommand": "npm --prefix web run build && rm -rf public && mkdir -p public && cp -r web/dist public/admin && cp web/dist/index.html public/index.html",
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
@@ -11,11 +11,10 @@
     }
   },
   "redirects": [
-    { "source": "/", "destination": "/admin/", "permanent": false },
-    { "source": "/admin", "destination": "/admin/", "permanent": false }
+    { "source": "/admin", "destination": "/", "permanent": false },
+    { "source": "/admin/", "destination": "/", "permanent": false }
   ],
   "rewrites": [
-    { "source": "/(api|dev|webhook|healthz|readyz|metrics)(.*)", "destination": "/api/index" },
-    { "source": "/admin/(.*)", "destination": "/admin/index.html" }
+    { "source": "/(api|dev|webhook|healthz|readyz|metrics)(.*)", "destination": "/api/index" }
   ]
 }
