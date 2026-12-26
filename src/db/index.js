@@ -40,6 +40,7 @@ function createPool(url, max) {
 
 async function createPglite(dir) {
   const { PGlite } = await import('@electric-sql/pglite');
+  if (dir) (await import('node:fs')).mkdirSync(dir, { recursive: true });
   const db = new PGlite(dir);
   await db.waitReady;
   return {
