@@ -24,6 +24,25 @@ describe('spotting questions', () => {
     expect(doubtChecks('x'.repeat(500), short)).toContain('too_long');
     expect(doubtChecks('Use it when you go to sleep.', short)).toEqual([]);
   });
+
+  const greeting = {
+    kind: 'mcq',
+    prompt: 'You meet your teacher at 9 am. What do you say?',
+    options: ['A) Good night', 'B) Good morning', 'C) Good evening'],
+    answer: 'B',
+  };
+
+  it('rejects a multiple-choice explanation that names the correct option', () => {
+    expect(doubtChecks('Before noon we say "GOOD MORNING" to people.', greeting)).toContain('gives_away_answer');
+  });
+
+  it('allows a multiple-choice explanation without the correct option', () => {
+    expect(doubtChecks('Greetings change with the time of day. 9 am is early in the day.', greeting)).toEqual([]);
+  });
+
+  it('allows a multiple-choice explanation that mentions a wrong option', () => {
+    expect(doubtChecks('Good night is for bedtime.', greeting)).toEqual([]);
+  });
 });
 
 describe('questions mid-exercise', () => {

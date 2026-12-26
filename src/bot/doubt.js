@@ -44,6 +44,12 @@ export function doubtChecks(reply, question) {
   if (reply.length > 450) problems.push('too_long');
   const key = question.kind === 'mcq' ? null : normalize(question.answer);
   if (key && key.split(' ').length >= 2 && normalize(reply).includes(key)) problems.push('gives_away_answer');
+  if (question.kind === 'mcq') {
+    // The key is a letter, so look for that option's text, as whole words.
+    const option = question.options.find((o) => o.startsWith(`${question.answer})`));
+    const text = normalize(option?.replace(/^[A-Z]\)\s*/, ''));
+    if (text && ` ${normalize(reply)} `.includes(` ${text} `)) problems.push('gives_away_answer');
+  }
   return problems;
 }
 
