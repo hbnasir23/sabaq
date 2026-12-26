@@ -5,8 +5,8 @@
 
 import pg from 'pg';
 
-export async function createDb({ url, pglite = false, max = 10 } = {}) {
-  if (pglite) return createPglite();
+export async function createDb({ url, pglite = false, dir, max = 10 } = {}) {
+  if (pglite) return createPglite(dir);
   if (!url) throw new Error('DATABASE_URL is required (or set DB_DRIVER=pglite)');
   return createPool(url, max);
 }
@@ -38,9 +38,9 @@ function createPool(url, max) {
   };
 }
 
-async function createPglite() {
+async function createPglite(dir) {
   const { PGlite } = await import('@electric-sql/pglite');
-  const db = new PGlite();
+  const db = new PGlite(dir);
   await db.waitReady;
   return {
     driver: 'pglite',

@@ -8,6 +8,8 @@ const schema = z.object({
 
   DB_DRIVER: z.enum(['pg', 'pglite']).default('pg'),
   DATABASE_URL: z.string().optional(),
+  // Folder for PGlite data. Empty keeps it in memory (wiped on restart).
+  PGLITE_DIR: z.string().optional(),
 
   // WhatsApp Cloud API. Leave WA_ACCESS_TOKEN empty to run in simulator mode.
   WA_VERIFY_TOKEN: z.string().default('sabaq-dev-verify'),
@@ -44,7 +46,7 @@ export function loadConfig(env = process.env) {
     env: c.NODE_ENV,
     port: c.PORT,
     logLevel: c.LOG_LEVEL,
-    db: { pglite: c.DB_DRIVER === 'pglite', url: c.DATABASE_URL },
+    db: { pglite: c.DB_DRIVER === 'pglite', url: c.DATABASE_URL, dir: c.PGLITE_DIR },
     whatsapp: {
       verifyToken: c.WA_VERIFY_TOKEN,
       appSecret: c.WA_APP_SECRET,
